@@ -15,6 +15,8 @@ namespace ue {
 
             GpuContext(const GpuContext&) = delete;
             GpuContext& operator=(const GpuContext&) = delete;
+        
+            void DrawFrame();
 
         private:
             struct QueueFamilies {
@@ -26,11 +28,23 @@ namespace ue {
                 }
             };
 
+            void createSyncObjects();
+
+            static constexpr uint32_t framesInFlight = 2;
+
+            std::vector<VkSemaphore> imageAvailable;
+            std::vector<VkSemaphore> renderFinished;
+            std::vector<VkFence> inFlight;
+
+            uint32_t currentFrame = 0;
+
             void createInstance(SDL_Window* window);
             void createSurface(SDL_Window* window);
             void createSwapchain(SDL_Window* window);
             void pickPhysicalDevice();
             void createLogicalDevice();
+            void createCommandPool();
+            void createCommandBuffers();
         
             QueueFamilies findQueueFamilies(VkPhysicalDevice candidate) const;
         
@@ -50,6 +64,10 @@ namespace ue {
             VkSwapchainKHR swapchain = VK_NULL_HANDLE;
             VkFormat swapchainFormat = VK_FORMAT_UNDEFINED;
             VkExtent2D swapchainExtent{};
+
+            VkCommandPool commandPool = VK_NULL_HANDLE;
+            std::vector<VkCommandBuffer> commandBuffers;
+    
             std::vector<VkImage> swapchainImages;
     };
 }

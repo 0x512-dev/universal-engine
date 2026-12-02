@@ -14,7 +14,7 @@ int main(int, char*[]) {
 
         while (running) {
             running = window.pollEvents();
-            SDL_Delay(10);
+            gpu.DrawFrame();
         }
     } catch (const std::exception& e) {
         std::cout << "ERROR: " << e.what() << "\n";
