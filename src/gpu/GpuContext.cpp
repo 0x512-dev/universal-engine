@@ -391,8 +391,42 @@ namespace ue {
 
         vkResetFences(device, 1, &inFlight[currentFrame]);
 
-        VkCommandBuffer cmd = commandBuffers[currentFrame];
+        recordClear(commandBuffers[currentFrame], swapchainImages[imageIndex]);
+        
+        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
 
+        VkSubmitInfo submit{};
+
+        submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        submit.waitSemaphoreCount = 1;
+        submit.pWaitSemaphores = &imageAvailable[currentFrame];
+        submit.pWaitDstStageMask = &waitStage;
+        submit.commandBufferCount = 1;
+        submit.pCommandBuffers = &commandBuffers[currentFrame];
+        submit.signalSemaphoreCount = 1;
+        submit.pSignalSemaphores = &renderFinished[imageIndex];
+
+        VkResult submitResult = vkQueueSubmit(graphicsQueue, 1, &submit, inFlight[currentFrame]);
+
+        if (submitResult != VK_SUCCESS) {
+            throw std::runtime_error("vkQueueSubmit failed, code: " + std::to_string(static_cast<int>(submitResult)));
+        }
+
+        VkPresentInfoKHR present{};
+
+        present.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+        present.waitSemaphoreCount = 1;
+        present.pWaitSemaphores = &renderFinished[imageIndex];
+        present.swapchainCount = 1;
+        present.pSwapchains = &swapchain;
+        present.pImageIndices = &imageIndex;
+
+        vkQueuePresentKHR(presentQueue, &present);
+
+        currentFrame = (currentFrame + 1) % framesInFlight;
+    }
+
+    void GpuContext::recordClear(VkCommandBuffer cmd, VkImage image) {
         vkResetCommandBuffer(cmd, 0);
 
         VkCommandBufferBeginInfo beginInfo{};
@@ -401,8 +435,6 @@ namespace ue {
         beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
         vkBeginCommandBuffer(cmd, &beginInfo);
-
-        VkImage image = swapchainImages[imageIndex];
 
         VkImageSubresourceRange range{};
 
@@ -443,36 +475,5 @@ namespace ue {
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &toPresent);
 
         vkEndCommandBuffer(cmd);
-
-        VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-
-        VkSubmitInfo submit{};
-
-        submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submit.waitSemaphoreCount = 1;
-        submit.pWaitSemaphores = &imageAvailable[currentFrame];
-        submit.pWaitDstStageMask = &waitStage;
-        submit.pCommandBuffers = &cmd;
-        submit.signalSemaphoreCount = 1;
-        submit.pSignalSemaphores = &renderFinished[imageIndex];
-
-        VkResult submitResult = vkQueueSubmit(graphicsQueue, 1, &submit, inFlight[currentFrame]);
-
-        if (submitResult != VK_SUCCESS) {
-            throw std::runtime_error("vkQueueSubmit failed, code: " + std::to_string(static_cast<int>(submitResult)));
-        }
-
-        VkPresentInfoKHR present{};
-
-        present.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-        present.waitSemaphoreCount = 1;
-        present.pWaitSemaphores = &renderFinished[imageIndex];
-        present.swapchainCount = 1;
-        present.pSwapchains = &swapchain;
-        present.pImageIndices = &imageIndex;
-
-        vkQueuePresentKHR(presentQueue, &present);
-
-        currentFrame = (currentFrame + 1) & framesInFlight;
     }
 }

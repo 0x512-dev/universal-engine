@@ -45,6 +45,7 @@ namespace ue {
             void createLogicalDevice();
             void createCommandPool();
             void createCommandBuffers();
+            void recordClear(VkCommandBuffer cmd, VkImage image);
         
             QueueFamilies findQueueFamilies(VkPhysicalDevice candidate) const;
         
