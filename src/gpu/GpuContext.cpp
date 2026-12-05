@@ -376,7 +376,9 @@ namespace ue {
 
     void GpuContext::DrawFrame() {
         vkWaitForFences(device, 1, &inFlight[currentFrame], VK_TRUE, UINT64_MAX);
-
+        
+        vkResetCommandBuffer(commandBuffers[currentFrame], 0);
+        
         uint32_t imageIndex = 0;
 
         VkResult acquire = vkAcquireNextImageKHR(device, swapchain, UINT64_MAX, imageAvailable[currentFrame], VK_NULL_HANDLE, &imageIndex);
@@ -389,9 +391,18 @@ namespace ue {
             throw std::runtime_error("vkAcquireNextImageKHR failed, code: " + std::to_string(static_cast<int>(acquire)));
         }
 
+        VkCommandBufferBeginInfo beginInfo{};
+
+        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+
         vkResetFences(device, 1, &inFlight[currentFrame]);
 
+        vkBeginCommandBuffer(commandBuffers[currentFrame], &beginInfo);
+
         recordClear(commandBuffers[currentFrame], swapchainImages[imageIndex]);
+
+        vkEndCommandBuffer(commandBuffers[currentFrame]);
         
         VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
 
@@ -427,15 +438,6 @@ namespace ue {
     }
 
     void GpuContext::recordClear(VkCommandBuffer cmd, VkImage image) {
-        vkResetCommandBuffer(cmd, 0);
-
-        VkCommandBufferBeginInfo beginInfo{};
-
-        beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-
-        vkBeginCommandBuffer(cmd, &beginInfo);
-
         VkImageSubresourceRange range{};
 
         range.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
@@ -473,7 +475,5 @@ namespace ue {
         toPresent.dstAccessMask = 0;
 
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &toPresent);
-
-        vkEndCommandBuffer(cmd);
     }
 }
