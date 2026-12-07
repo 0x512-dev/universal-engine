@@ -28,6 +28,19 @@ namespace ue {
                 }
             };
 
+            struct RenderTarget {
+                VkImage image = VK_NULL_HANDLE;
+                VkDeviceMemory memory = VK_NULL_HANDLE;
+                uint32_t width = 0;
+                uint32_t height = 0;
+            };
+
+            RenderTarget createRenderTarget(uint32_t width, uint32_t height);
+            void destroyRenderTarget(RenderTarget& target);
+            uint32_t findMemoryType(uint32_t typeBits, VkMemoryPropertyFlags properties) const;
+
+            RenderTarget sceneTarget;
+
             void createSyncObjects();
             void createQueryPool();
 
