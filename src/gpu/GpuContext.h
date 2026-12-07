@@ -29,6 +29,15 @@ namespace ue {
             };
 
             void createSyncObjects();
+            void createQueryPool();
+
+            VkQueryPool queryPool = VK_NULL_HANDLE;
+            float timestampPeriod = 0.0f;
+            uint64_t framesRendered = 0;
+
+            double gpuMsSum = 0.0;
+            uint32_t gpuSamples = 0;
+            Uint32 lastReport = 0;
 
             static constexpr uint32_t framesInFlight = 2;
 

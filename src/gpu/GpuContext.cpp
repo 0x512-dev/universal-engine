@@ -20,6 +20,7 @@ namespace ue {
         createCommandPool();
         createCommandBuffers();
         createSyncObjects();
+        createQueryPool();
     }
 
     GpuContext::~GpuContext() {
@@ -35,6 +36,10 @@ namespace ue {
         
         for (VkFence f : inFlight) 
             vkDestroyFence(device, f, nullptr);
+
+        if (queryPool != VK_NULL_HANDLE) {
+            vkDestroyQueryPool(device, queryPool, nullptr);
+        }
         
         if (commandPool != VK_NULL_HANDLE) {
             vkDestroyCommandPool(device, commandPool, nullptr);
@@ -391,6 +396,29 @@ namespace ue {
             throw std::runtime_error("vkAcquireNextImageKHR failed, code: " + std::to_string(static_cast<int>(acquire)));
         }
 
+        uint32_t firstQuery = currentFrame * 2;
+
+        if (framesRendered >= framesInFlight) {
+            uint64_t timestamps[2] = {};
+
+            VkResult queryResult = vkGetQueryPoolResults(device, queryPool, firstQuery, 2, sizeof(timestamps), timestamps, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT);
+
+            if (queryResult == VK_SUCCESS) {
+                gpuMsSum += static_cast<double>(timestamps[1] - timestamps[0]) * timestampPeriod / 1000000.0f;
+                gpuSamples++;
+            }
+        }
+
+        Uint32 now = SDL_GetTicks();
+
+        if (now - lastReport >= 1000 && gpuSamples > 0) {
+            std::cout << "GPU: " << gpuMsSum / gpuSamples << "ms\n";
+
+            gpuMsSum = 0.0f;
+            gpuSamples = 0;
+            lastReport = now;
+        }
+
         VkCommandBufferBeginInfo beginInfo{};
 
         beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -400,7 +428,12 @@ namespace ue {
 
         vkBeginCommandBuffer(commandBuffers[currentFrame], &beginInfo);
 
+        vkCmdResetQueryPool(commandBuffers[currentFrame], queryPool, firstQuery, 2);
+        vkCmdWriteTimestamp(commandBuffers[currentFrame], VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queryPool, firstQuery);
+
         recordClear(commandBuffers[currentFrame], swapchainImages[imageIndex]);
+
+        vkCmdWriteTimestamp(commandBuffers[currentFrame], VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queryPool, firstQuery + 1);
 
         vkEndCommandBuffer(commandBuffers[currentFrame]);
         
@@ -435,6 +468,8 @@ namespace ue {
         vkQueuePresentKHR(presentQueue, &present);
 
         currentFrame = (currentFrame + 1) % framesInFlight;
+
+        framesRendered++;
     }
 
     void GpuContext::recordClear(VkCommandBuffer cmd, VkImage image) {
@@ -475,5 +510,35 @@ namespace ue {
         toPresent.dstAccessMask = 0;
 
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &toPresent);
+    }
+
+    void GpuContext::createQueryPool() {
+        VkPhysicalDeviceProperties props{};
+
+        vkGetPhysicalDeviceProperties(physicalDevice, &props);
+
+        timestampPeriod = props.limits.timestampPeriod;
+
+        uint32_t familyCount = 0;
+
+        vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &familyCount, nullptr);
+
+        std::vector<VkQueueFamilyProperties> families(familyCount);
+
+        vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &familyCount, families.data());
+
+        if (families[*queueFamilies.graphics].timestampValidBits == 0) {
+            throw std::runtime_error("graphics queue does not support timestamps");
+        }
+
+        VkQueryPoolCreateInfo info{};
+
+        info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+        info.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        info.queryCount = framesInFlight * 2;
+
+        if (vkCreateQueryPool(device, &info, nullptr, &queryPool) != VK_SUCCESS) {
+            throw std::runtime_error("vkCreateQueryPool failed");
+        }
     }
 }
