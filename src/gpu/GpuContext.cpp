@@ -340,7 +340,7 @@ namespace ue {
     }
 
     void GpuContext::createCommandBuffers() {
-        commandBuffers.resize(swapchainImages.size());
+        commandBuffers.resize(framesInFlight);
 
         VkCommandBufferAllocateInfo info{};
         

@@ -1,3 +1,4 @@
+#include "src/renderer/Renderer.h"
 #include "src/platform/Window.h"
 #include "src/gpu/GpuContext.h"
 
@@ -7,6 +8,7 @@ int main(int, char*[]) {
     try {
         ue::Window window(720, 1650, "test");
         ue::GpuContext gpu(window.handle());
+        ue::Renderer renderer(gpu);
         
         std::cout << "Vulkan instance OK\n";
         
@@ -14,7 +16,7 @@ int main(int, char*[]) {
 
         while (running) {
             running = window.pollEvents();
-            gpu.DrawFrame();
+            renderer.DrawFrame();
         }
     } catch (const std::exception& e) {
         std::cout << "ERROR: " << e.what() << "\n";
