@@ -18,6 +18,19 @@ namespace ue {
         
             void DrawFrame();
 
+            VkPhysicalDevice getPhysicalDevice() const { return physicalDevice; }
+            VkDevice getDevice() const { return device; }
+
+            uint32_t getGraphicsFamily() const { return *queueFamilies.graphics; }
+            VkQueue getGraphicsQueue() const { return graphicsQueue; }
+            VkQueue getPresentQueue() const { return presentQueue; }
+
+            VkSwapchainKHR getSwapchain() const { return swapchain; }
+            VkFormat getSwapchainFormat() const { return swapchainFormat; }
+            VkExtent2D getSwapchainExtent() const { return swapchainExtent; }
+            const std::vector<VkImage>& getSwapchainImages() const { return swapchainImages; }
+
+            uint32_t findMemoryType(uint32_t typeBits, VkMemoryPropertyFlags properties) const;
         private:
             struct QueueFamilies {
                 std::optional<uint32_t> graphics;
@@ -37,7 +50,6 @@ namespace ue {
 
             RenderTarget createRenderTarget(uint32_t width, uint32_t height);
             void destroyRenderTarget(RenderTarget& target);
-            uint32_t findMemoryType(uint32_t typeBits, VkMemoryPropertyFlags properties) const;
 
             RenderTarget sceneTarget;
 
