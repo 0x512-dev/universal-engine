@@ -11,8 +11,17 @@ namespace {
     };
 }
 
+namespace {
+    struct PushConstants {
+        float time;
+    };
+}
+
 namespace ue {
     Renderer::Renderer(GpuContext& gpu) : gpu(gpu), device(gpu.getDevice()) {
+        startCounter = SDL_GetPerformanceCounter();
+        lastCounter = startCounter;
+
         createSceneTarget();
         createCommandPool();
         createCommandBuffers();
@@ -137,7 +146,23 @@ namespace ue {
         }
     }
 
+    void Renderer::updateTime() {
+        Uint64 now = SDL_GetPerformanceCounter();
+        double frequency = static_cast<double>(SDL_GetPerformanceFrequency());
+
+        frameTime.time = static_cast<float>((now - startCounter) / frequency);
+        frameTime.delta = static_cast<float>((now - lastCounter) / frequency);
+
+        if (frameTime.delta > 0.1f) {
+            frameTime.delta = 0.1f;
+        }
+
+        lastCounter = now;
+    }
+
     void Renderer::DrawFrame() {
+        updateTime();
+
         if (needsRecreate && !recreate()) {
             SDL_Delay(50);
             return;
@@ -277,6 +302,10 @@ namespace ue {
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
 
+        PushConstants push{frameTime.time};
+
+        vkCmdPushConstants(cmd, pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
+
         uint32_t groupsX = (sceneTarget->getWidth() + 7) / 8;
         uint32_t groupsY = (sceneTarget->getHeight() + 7) / 8;
 
@@ -332,6 +361,15 @@ namespace ue {
         pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
         pipelineLayoutInfo.setLayoutCount = 1;
         pipelineLayoutInfo.pSetLayouts = &descriptorLayout;
+
+        VkPushConstantRange pushRange{};
+
+        pushRange.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        pushRange.offset = 0;
+        pushRange.size = sizeof(PushConstants);
+
+        pipelineLayoutInfo.pushConstantRangeCount = 1;
+        pipelineLayoutInfo.pPushConstantRanges = &pushRange;
 
         if (vkCreatePipelineLayout(device, &pipelineLayoutInfo, nullptr, &pipelineLayout) != VK_SUCCESS) {
             throw std::runtime_error("vkCreatePipelineLayout failed");

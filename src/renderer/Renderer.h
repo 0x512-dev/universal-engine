@@ -9,6 +9,11 @@
 #include <cstdint>
 
 namespace ue {
+    struct FrameTime {
+        float time = 0.0f;
+        float delta = 0.0f;
+    };
+
     class Renderer {
         public:
             explicit Renderer(GpuContext& gpu);
@@ -45,6 +50,12 @@ namespace ue {
 
             std::optional<RenderTarget> sceneTarget;
             bool needsRecreate = false;
+
+            void updateTime();
+
+            FrameTime frameTime;
+            Uint64 startCounter = 0;
+            Uint64 lastCounter = 0;
 
             VkDescriptorSetLayout descriptorLayout = VK_NULL_HANDLE;
             VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
