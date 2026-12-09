@@ -54,13 +54,13 @@ namespace ue {
 
         VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
 
-        if ((properties.optimalTilingFeatures & needed) != needed) {
+        if (!(properties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT)) {
             throw std::runtime_error("swapchain format does not support blit");
         }
 
         VkExtent2D extent = gpu.getSwapchainExtent();
 
-        sceneTarget.emplace(gpu, extent.width / 2, extent.height / 2, gpu.getSwapchainFormat());
+        sceneTarget.emplace(gpu, extent.width / 2, extent.height / 2, VK_FORMAT_R8G8B8A8_UNORM);
     }
 
     bool Renderer::recreate() {
