@@ -5,22 +5,18 @@
 #include <string>
 
 namespace ue {
-    Renderer::Renderer(GpuContext& gpu) : gpu(gpu), device(gpu.getDevice()) {
-        VkExtent2D extent = gpu.getSwapchainExtent();
-        sceneTarget = createRenderTarget(extent.width / 2, extent.height / 2);
-
+    Renderer::Renderer(GpuContext& gpu) : gpu(gpu), device(gpu.getDevice()), sceneTarget(gpu, gpu.getSwapchainExtent().width / 2, gpu.getSwapchainExtent().height / 2, gpu.getSwapchainFormat()) {
         createCommandPool();
         createCommandBuffers();
         createSyncObjects();
         createQueryPool();
-
+        
+        std::cout << "RenderTarget OK: " << sceneTarget.getWidth() << "x" << sceneTarget.getHeight() << "\n";
         std::cout << "Renderer OK, swapchain images: " << gpu.getSwapchainImages().size() << "\n";
     }
 
     Renderer::~Renderer() {
         vkDeviceWaitIdle(device);
-
-        destroyRenderTarget(sceneTarget);
 
         for (VkSemaphore s : imageAvailable)
             vkDestroySemaphore(device, s, nullptr);
@@ -256,60 +252,5 @@ namespace ue {
         if (vkCreateQueryPool(device, &info, nullptr, &queryPool) != VK_SUCCESS) {
             throw std::runtime_error("vkCreateQueryPool failed");
         }
-    }
-
-    Renderer::RenderTarget Renderer::createRenderTarget(uint32_t width, uint32_t height) {
-        RenderTarget target;
-
-        target.width = width;
-        target.height = height;
-
-        VkImageCreateInfo info{};
-
-        info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-        info.imageType = VK_IMAGE_TYPE_2D;
-        info.format = gpu.getSwapchainFormat();
-        info.extent = {width, height, 1};
-        info.mipLevels = 1;
-        info.arrayLayers = 1;
-        info.samples = VK_SAMPLE_COUNT_1_BIT;
-        info.tiling = VK_IMAGE_TILING_OPTIMAL;
-        info.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-        info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-        info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-
-        if (vkCreateImage(device, &info, nullptr, &target.image) != VK_SUCCESS) {
-            throw std::runtime_error("vkCreateImage failed");
-        }
-
-        VkMemoryRequirements requirements {};
-
-        vkGetImageMemoryRequirements(device, target.image, &requirements);
-
-        VkMemoryAllocateInfo alloc {};
-
-        alloc.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-        alloc.allocationSize = requirements.size;
-        alloc.memoryTypeIndex = gpu.findMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-
-        if (vkAllocateMemory(device, &alloc, nullptr, &target.memory) != VK_SUCCESS) {
-            throw std::runtime_error("vkAllocateMemory failed");
-        }
-
-        vkBindImageMemory(device, target.image, target.memory, 0);
-
-        return target;
-    }
-
-    void Renderer::destroyRenderTarget(RenderTarget& target) {
-        if (target.image != VK_NULL_HANDLE) {
-            vkDestroyImage(device, target.image, nullptr);
-        }
-
-        if (target.memory != VK_NULL_HANDLE) {
-            vkFreeMemory(device, target.memory, nullptr);
-        }
-
-        target = RenderTarget{};
     }
 }
