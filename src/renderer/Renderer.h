@@ -30,9 +30,11 @@ namespace ue {
             bool recreate();
             void createQueryPool();
 
-            void recordClear(VkCommandBuffer cmd);
+            void createComputePipeline();
+            void updateDescriptor();
+            void recordCompute(VkCommandBuffer cmd);
             void recordBlit(VkCommandBuffer cmd, VkImage swapchainImage);
-            void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess, VkPipelineStageFlags dstStage);
+            void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess, VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage);
 
             static constexpr uint32_t framesInFlight = 2;
             static constexpr uint32_t passCount = 2;
@@ -43,6 +45,12 @@ namespace ue {
 
             std::optional<RenderTarget> sceneTarget;
             bool needsRecreate = false;
+
+            VkDescriptorSetLayout descriptorLayout = VK_NULL_HANDLE;
+            VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
+            VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
+            VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
+            VkPipeline pipeline = VK_NULL_HANDLE;
 
             VkCommandPool commandPool = VK_NULL_HANDLE;
             std::vector<VkCommandBuffer> commandBuffers;
