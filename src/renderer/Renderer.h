@@ -3,6 +3,7 @@
 #include "gpu/GpuContext.h"
 #include "gpu/RenderTarget.h"
 
+#include <array>
 #include <optional>
 #include <vector>
 #include <cstdint>
@@ -34,6 +35,8 @@ namespace ue {
             void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess, VkPipelineStageFlags dstStage);
 
             static constexpr uint32_t framesInFlight = 2;
+            static constexpr uint32_t passCount = 2;
+            static constexpr uint32_t queriesPerFrame = passCount + 1;
 
             GpuContext& gpu;
             VkDevice device = VK_NULL_HANDLE;
@@ -53,7 +56,7 @@ namespace ue {
             float timestampPeriod = 0.0f;
             uint64_t framesRendered = 0;
 
-            double gpuMsSum = 0.0;
+            std::array<double, passCount> gpuMsSum{};
             uint32_t gpuSamples = 0;
             Uint32 lastReport = 0;
     };

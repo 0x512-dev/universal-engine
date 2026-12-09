@@ -105,7 +105,7 @@ framebuffer и render pass.
 ## 9. Этапы
 
 - **Этап 1 (готово):** первый кадр, заливка цветом.
-- **Этап 2:** Renderer отдельно от GpuContext, RAII-обёртки, пересоздание swapchain (Android), замер по проходам,
+- **Этап 2 (готово):** Renderer отдельно от GpuContext, RAII-обёртки, пересоздание swapchain (Android), замер по проходам,
   слой и блит.
 - **Этап 3:** шейдеры, compute-конвейер, интерфейс метода, контракт «цвет и глубина» и область (RenderRegion).
 - **Этап 4:** первые методы: SDF-куб и шар через raytracing, склейка по глубине.
@@ -114,13 +114,12 @@ framebuffer и render pass.
 
 ## 10. Текущее состояние кода
 
-- `main.cpp`: окно и цикл.
-- `src/platform/Window`: окно SDL2 с флагом Vulkan.
-- `src/gpu/GpuContext`: instance, surface, device, swapchain, command pool и буферы, семафоры и fence,
-  `DrawFrame()`, замер GPU-времени (timestamp queries), `RenderTarget` (создание и удаление).
-- Сборка: `scripts/compile.sh` и `scripts/run.sh` (Termux:X11), облачная сборка APK через GitHub Actions.
-- Замеры на Adreno 610 (Turnip), 720x1650: заливка экрана около 0,5–1,5 мс GPU.
-
+- `src/gpu/GpuContext`: instance, surface, device, queues, swapchain и его пересоздание.
+- `src/gpu/RenderTarget`: картинка и её память (RAII).
+- `src/renderer/Renderer`: command buffers, синхронизация, кадр, замер по проходам, слой и блит.
+- Замеры на Adreno 610 (Turnip), слой 360x825 на экран 720x1650: clear 0,07-0,24 мс,
+  blit 0,7-1,5 мс (зависит от частоты GPU).
+  
 ## 11. Правила работы
 
 Код:
