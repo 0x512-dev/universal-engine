@@ -1,8 +1,15 @@
 #include "renderer/Renderer.h"
+#include "gpu/ShaderModule.h"
 
 #include <stdexcept>
 #include <iostream>
 #include <string>
+
+namespace {
+    const uint32_t gradientSpv[] = {
+        #include "gradient.comp.inc"
+    };
+}
 
 namespace ue {
     Renderer::Renderer(GpuContext& gpu) : gpu(gpu), device(gpu.getDevice()) {
@@ -14,6 +21,10 @@ namespace ue {
 
         std::cout << "RenderTarget OK: " << sceneTarget->getWidth() << "x" << sceneTarget->getHeight() << "\n";
         std::cout << "Renderer OK, swapchain images: " << gpu.getSwapchainImages().size() << "\n";
+
+        ShaderModule gradient(gpu, gradientSpv, sizeof(gradientSpv));
+        
+        std::cout << "Shader OK: " << sizeof(gradientSpv) << " bytes\n";
     }
 
     Renderer::~Renderer() {

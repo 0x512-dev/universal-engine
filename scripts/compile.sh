@@ -9,14 +9,21 @@ pkg-config --exists sdl2 || { echo "SDL2 not found. Run: pkg install sdl2"; exit
 [ -f "$PREFIX/include/vulkan/vulkan.h" ] || [ -f /usr/include/vulkan/vulkan.h ] || {
     echo "Vulkan headers not found. Run: pkg install vulkan-headers"; exit 1;
 }
+command -v glslc >/dev/null || { echo "glslc not found. Run: pkg install shaderc"; exit 1; }
 
-mkdir -p build
+mkdir -p build/shaders
+
+echo "Compiling shaders..."
+for shader in shaders/*.comp; do
+    glslc "$shader" -mfmt=num -o "build/shaders/$(basename "$shader").inc"
+done
+
 mapfile -t SOURCES < <(find src -type f -name '*.cpp' -print | sort)
 SOURCES=(main.cpp "${SOURCES[@]}")
 
 echo "Compiling Universal Engine..."
 clang++ -std=c++17 -O2 -Wall -Wextra \
-    -Iinclude -Isrc \
+    -Iinclude -Isrc -Ibuild/shaders \
     "${SOURCES[@]}" \
     -o build/universal_engine \
     $(pkg-config --cflags --libs sdl2) \
