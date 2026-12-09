@@ -16,6 +16,8 @@ namespace ue {
             Renderer(const Renderer&) = delete;
             Renderer& operator=(const Renderer&) = delete;
 
+            void requestRecreate() { needsRecreate = true; }
+
             void DrawFrame();
 
         private:

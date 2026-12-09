@@ -14,6 +14,9 @@ namespace ue {
 
             bool pollEvents();
             SDL_Window* handle() const;
+
+            bool isActive() const { return active; }   // в public
+            bool active = true;                        // в private
         private:
             SDL_Window* window = nullptr;
     };

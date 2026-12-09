@@ -38,6 +38,12 @@ namespace ue {
             
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) 
                 return false;
+            
+            if (event.type == SDL_APP_WILLENTERBACKGROUND)
+                active = false;
+
+            if (event.type == SDL_APP_DIDENTERFOREGROUND)
+                active = true;
         }
         return true;
     }

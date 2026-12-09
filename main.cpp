@@ -16,10 +16,17 @@ int main(int, char*[]) {
 
         while (running) {
             running = window.pollEvents();
-            renderer.DrawFrame();
+            
+            if (window.isActive()) {
+                renderer.DrawFrame();
+            } else {
+                renderer.requestRecreate();
+                SDL_Delay(50);
+            }
         }
     } catch (const std::exception& e) {
         std::cout << "ERROR: " << e.what() << "\n";
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Universal Engine", e.what(), nullptr);
         return 1;
     }
     return 0;
