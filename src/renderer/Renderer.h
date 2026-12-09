@@ -28,7 +28,10 @@ namespace ue {
             void createSceneTarget();
             bool recreate();
             void createQueryPool();
-            void recordClear(VkCommandBuffer cmd, VkImage image);
+
+            void recordClear(VkCommandBuffer cmd);
+            void recordBlit(VkCommandBuffer cmd, VkImage swapchainImage);
+            void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess, VkPipelineStageFlags dstStage);
 
             static constexpr uint32_t framesInFlight = 2;
 

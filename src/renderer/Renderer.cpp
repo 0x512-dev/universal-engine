@@ -37,6 +37,16 @@ namespace ue {
     }
 
     void Renderer::createSceneTarget() {
+        VkFormatProperties properties{};
+
+        vkGetPhysicalDeviceFormatProperties(gpu.getPhysicalDevice(), gpu.getSwapchainFormat(), &properties);
+
+        VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+
+        if ((properties.optimalTilingFeatures & needed) != needed) {
+            throw std::runtime_error("swapchain format does not support blit");
+        }
+
         VkExtent2D extent = gpu.getSwapchainExtent();
 
         sceneTarget.emplace(gpu, extent.width / 2, extent.height / 2, gpu.getSwapchainFormat());
@@ -173,7 +183,8 @@ namespace ue {
         vkCmdResetQueryPool(commandBuffers[currentFrame], queryPool, firstQuery, 2);
         vkCmdWriteTimestamp(commandBuffers[currentFrame], VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queryPool, firstQuery);
 
-        recordClear(commandBuffers[currentFrame], gpu.getSwapchainImages()[imageIndex]);
+        recordClear(commandBuffers[currentFrame]);
+        recordBlit(commandBuffers[currentFrame], gpu.getSwapchainImages()[imageIndex]);
 
         vkCmdWriteTimestamp(commandBuffers[currentFrame], VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queryPool, firstQuery + 1);
 
@@ -220,44 +231,51 @@ namespace ue {
         framesRendered++;
     }
 
-    void Renderer::recordClear(VkCommandBuffer cmd, VkImage image) {
-        VkImageSubresourceRange range{};
+    void Renderer::transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess, VkPipelineStageFlags dstStage) {
+        VkImageMemoryBarrier barrier{};
 
-        range.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        range.levelCount = 1;
-        range.layerCount = 1;
+        barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        barrier.oldLayout = oldLayout;
+        barrier.newLayout = newLayout;
+        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.image = image;
+        barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        barrier.srcAccessMask = srcAccess;
+        barrier.dstAccessMask = dstAccess;
 
-        VkImageMemoryBarrier toClear{};
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, dstStage, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+    }
 
-        toClear.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-        toClear.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-        toClear.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        toClear.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        toClear.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        toClear.image = image;
-        toClear.subresourceRange = range;
-        toClear.srcAccessMask = 0;
-        toClear.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    void Renderer::recordClear(VkCommandBuffer cmd) {
+        VkImage image = sceneTarget->getImage();
 
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &toClear);
+        transitionImage(cmd, image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
 
-        VkClearColorValue color = {{0.25f, 0.5f, 0.75f, 1.0f}};
+        VkClearColorValue color = {{0.25f, 0.75f, 0.5f, 1.0f}};
+        VkImageSubresourceRange range = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
 
         vkCmdClearColorImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
 
-        VkImageMemoryBarrier toPresent{};
+        transitionImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+    }
 
-        toPresent.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-        toPresent.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-        toPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-        toPresent.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        toPresent.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        toPresent.image = image;
-        toPresent.subresourceRange = range;
-        toPresent.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        toPresent.dstAccessMask = 0;
+    void Renderer::recordBlit(VkCommandBuffer cmd, VkImage swapchainImage) {
+        transitionImage(cmd, swapchainImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
 
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &toPresent);
+        VkExtent2D screen = gpu.getSwapchainExtent();
+
+        VkImageBlit blit{};
+
+        blit.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        blit.srcOffsets[1] = {static_cast<int32_t>(sceneTarget->getWidth()), static_cast<int32_t>(sceneTarget->getHeight()), 1};
+
+        blit.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        blit.dstOffsets[1] = {static_cast<int32_t>(screen.width), static_cast<int32_t>(screen.height), 1};
+
+        vkCmdBlitImage(cmd, sceneTarget->getImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_NEAREST);
+
+        transitionImage(cmd, swapchainImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ACCESS_TRANSFER_WRITE_BIT, 0, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
     }
 
     void Renderer::createQueryPool() {
