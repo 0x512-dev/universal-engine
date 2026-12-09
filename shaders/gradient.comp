@@ -17,5 +17,9 @@ void main() {
 
     vec2 pos = (vec2(pixel) + 0.5) / vec2(imageSize(outImage));
 
-    imageStore(outImage, pixel, vec4(pos.x, pos.y, pos.x / pos.y, 1.0));
+    float red = sin(pos.x * 2.0 + push.time * 8.0);
+    float green = cos(pos.y * 4.0 + push.time * 6.0);
+    float blue = sin((pos.x * pos.y) * 8.0 + push.time * 2.0);
+
+    imageStore(outImage, pixel, vec4(red, green, blue, 1.0));
 }
