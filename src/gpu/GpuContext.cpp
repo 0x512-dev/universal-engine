@@ -11,7 +11,7 @@
 #include <set>
 
 namespace ue {
-    GpuContext::GpuContext(SDL_Window* window) {
+    GpuContext::GpuContext(SDL_Window* window) : window(window) {
         createInstance(window);
         createSurface(window);
         pickPhysicalDevice();
@@ -35,6 +35,34 @@ namespace ue {
         if (instance != VK_NULL_HANDLE) {
             vkDestroyInstance(instance, nullptr);
         }
+    }
+
+    bool GpuContext::recreateSwapchain() {
+        vkDestroySwapchainKHR(device, swapchain, nullptr);
+        swapchain = VK_NULL_HANDLE;
+
+        vkDestroySurfaceKHR(instance, surface, nullptr);
+        surface = VK_NULL_HANDLE;
+
+        try {
+            createSurface(window);
+
+            VkSurfaceCapabilitiesKHR capabilities{};
+
+            VkResult result = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice, surface, &capabilities);
+
+            if (result != VK_SUCCESS || capabilities.currentExtent.width == 0 || capabilities.currentExtent.height == 0) {
+                return false;
+            }
+
+            createSwapchain(window);
+        } catch (const std::runtime_error& e) {
+            std::cout << "Swapchain not ready: " << e.what() << "\n";
+            swapchain = VK_NULL_HANDLE;
+            return false;
+        }
+
+        return true;
     }
 
     void GpuContext::createInstance(SDL_Window* window) {

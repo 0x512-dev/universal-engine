@@ -16,6 +16,8 @@ namespace ue {
             GpuContext(const GpuContext&) = delete;
             GpuContext& operator=(const GpuContext&) = delete;
 
+            bool recreateSwapchain();
+
             VkPhysicalDevice getPhysicalDevice() const { return physicalDevice; }
             VkDevice getDevice() const { return device; }
 
@@ -50,6 +52,8 @@ namespace ue {
 
             bool hasSwapchainExtension(VkPhysicalDevice candidate) const;
             bool isSuitable(VkPhysicalDevice candidate) const;
+
+            SDL_Window* window = nullptr;
 
             VkInstance instance = VK_NULL_HANDLE;
             VkSurfaceKHR surface = VK_NULL_HANDLE;

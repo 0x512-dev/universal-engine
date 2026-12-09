@@ -5,19 +5,27 @@
 #include <string>
 
 namespace ue {
-    Renderer::Renderer(GpuContext& gpu) : gpu(gpu), device(gpu.getDevice()), sceneTarget(gpu, gpu.getSwapchainExtent().width / 2, gpu.getSwapchainExtent().height / 2, gpu.getSwapchainFormat()) {
+    Renderer::Renderer(GpuContext& gpu) : gpu(gpu), device(gpu.getDevice()) {
+        createSceneTarget();
         createCommandPool();
         createCommandBuffers();
         createSyncObjects();
         createQueryPool();
-        
-        std::cout << "RenderTarget OK: " << sceneTarget.getWidth() << "x" << sceneTarget.getHeight() << "\n";
+
+        std::cout << "RenderTarget OK: " << sceneTarget->getWidth() << "x" << sceneTarget->getHeight() << "\n";
         std::cout << "Renderer OK, swapchain images: " << gpu.getSwapchainImages().size() << "\n";
     }
 
     Renderer::~Renderer() {
         vkDeviceWaitIdle(device);
 
+        destroySyncObjects();
+
+        vkDestroyQueryPool(device, queryPool, nullptr);
+        vkDestroyCommandPool(device, commandPool, nullptr);
+    }
+
+    void Renderer::destroySyncObjects() {
         for (VkSemaphore s : imageAvailable)
             vkDestroySemaphore(device, s, nullptr);
 
@@ -26,9 +34,27 @@ namespace ue {
 
         for (VkFence f : inFlight)
             vkDestroyFence(device, f, nullptr);
+    }
 
-        vkDestroyQueryPool(device, queryPool, nullptr);
-        vkDestroyCommandPool(device, commandPool, nullptr);
+    void Renderer::createSceneTarget() {
+        VkExtent2D extent = gpu.getSwapchainExtent();
+
+        sceneTarget.emplace(gpu, extent.width / 2, extent.height / 2, gpu.getSwapchainFormat());
+    }
+
+    bool Renderer::recreate() {
+        vkDeviceWaitIdle(device);
+
+        if (!gpu.recreateSwapchain()) {
+            return false;
+        }
+
+        destroySyncObjects();
+        createSyncObjects();
+        createSceneTarget();
+
+        needsRecreate = false;
+        return true;
     }
 
     void Renderer::createCommandPool() {
@@ -88,6 +114,11 @@ namespace ue {
     }
 
     void Renderer::DrawFrame() {
+        if (needsRecreate && !recreate()) {
+            SDL_Delay(50);
+            return;
+        }
+
         VkSwapchainKHR swapchain = gpu.getSwapchain();
 
         vkWaitForFences(device, 1, &inFlight[currentFrame], VK_TRUE, UINT64_MAX);
@@ -98,7 +129,8 @@ namespace ue {
 
         VkResult acquire = vkAcquireNextImageKHR(device, swapchain, UINT64_MAX, imageAvailable[currentFrame], VK_NULL_HANDLE, &imageIndex);
 
-        if (acquire == VK_ERROR_OUT_OF_DATE_KHR) {
+        if (acquire == VK_ERROR_OUT_OF_DATE_KHR || acquire == VK_ERROR_SURFACE_LOST_KHR) {
+            needsRecreate = true;
             return;
         }
 
@@ -175,7 +207,13 @@ namespace ue {
         present.pSwapchains = &swapchain;
         present.pImageIndices = &imageIndex;
 
-        vkQueuePresentKHR(gpu.getPresentQueue(), &present);
+        VkResult presentResult = vkQueuePresentKHR(gpu.getPresentQueue(), &present);
+
+        if (presentResult == VK_ERROR_OUT_OF_DATE_KHR || presentResult == VK_SUBOPTIMAL_KHR || presentResult == VK_ERROR_SURFACE_LOST_KHR) {
+            needsRecreate = true;
+        } else if (presentResult != VK_SUCCESS) {
+            throw std::runtime_error("vkQueuePresentKHR failed, code: " + std::to_string(static_cast<int>(presentResult)));
+        }
 
         currentFrame = (currentFrame + 1) % framesInFlight;
 

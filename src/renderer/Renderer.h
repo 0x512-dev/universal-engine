@@ -3,6 +3,7 @@
 #include "gpu/GpuContext.h"
 #include "gpu/RenderTarget.h"
 
+#include <optional>
 #include <vector>
 #include <cstdint>
 
@@ -21,6 +22,9 @@ namespace ue {
             void createCommandPool();
             void createCommandBuffers();
             void createSyncObjects();
+            void destroySyncObjects();
+            void createSceneTarget();
+            bool recreate();
             void createQueryPool();
             void recordClear(VkCommandBuffer cmd, VkImage image);
 
@@ -29,7 +33,8 @@ namespace ue {
             GpuContext& gpu;
             VkDevice device = VK_NULL_HANDLE;
 
-            RenderTarget sceneTarget;
+            std::optional<RenderTarget> sceneTarget;
+            bool needsRecreate = false;
 
             VkCommandPool commandPool = VK_NULL_HANDLE;
             std::vector<VkCommandBuffer> commandBuffers;
