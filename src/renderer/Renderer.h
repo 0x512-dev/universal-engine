@@ -2,8 +2,10 @@
 
 #include "gpu/GpuContext.h"
 #include "gpu/RenderTarget.h"
+#include "methods/RenderMethod.h"
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <vector>
 #include <cstdint>
@@ -35,9 +37,8 @@ namespace ue {
             bool recreate();
             void createQueryPool();
 
-            void createComputePipeline();
-            void updateDescriptor();
-            void recordCompute(VkCommandBuffer cmd);
+            void notifyTargetChanged();
+            void recordMethods(VkCommandBuffer cmd);
             void recordBlit(VkCommandBuffer cmd, VkImage swapchainImage);
             void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess, VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage);
 
@@ -57,11 +58,7 @@ namespace ue {
             Uint64 startCounter = 0;
             Uint64 lastCounter = 0;
 
-            VkDescriptorSetLayout descriptorLayout = VK_NULL_HANDLE;
-            VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
-            VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
-            VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
-            VkPipeline pipeline = VK_NULL_HANDLE;
+            std::vector<std::unique_ptr<RenderMethod>> methods;
 
             VkCommandPool commandPool = VK_NULL_HANDLE;
             std::vector<VkCommandBuffer> commandBuffers;

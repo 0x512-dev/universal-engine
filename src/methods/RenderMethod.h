@@ -4,7 +4,7 @@
 #include "gpu/RenderTarget.h"
 
 namespace ue {
-    struct FrameContent {
+    struct FrameContext {
         VkCommandBuffer cmd;
         RenderTarget& color;
         float time;
@@ -12,8 +12,10 @@ namespace ue {
 
     class RenderMethod {
         public:
-            virtual RenderMethod() = delete;
-            virtual void record(const FrameContent& frame) = 0;
-            const char* name() const = 0;
+            virtual ~RenderMethod() = default;
+
+            virtual void onTargetChanged(RenderTarget&) {}
+            virtual void record(const FrameContext& frame) = 0;
+            virtual const char* name() const = 0;
     };
 }
