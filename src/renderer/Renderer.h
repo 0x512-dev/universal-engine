@@ -50,6 +50,8 @@ namespace ue {
             VkDevice device = VK_NULL_HANDLE;
 
             std::optional<RenderTarget> sceneTarget;
+            std::optional<RenderTarget> depthTarget;
+        
             bool needsRecreate = false;
 
             void updateTime();

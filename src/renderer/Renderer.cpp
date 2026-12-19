@@ -17,6 +17,7 @@ namespace ue {
         createQueryPool();
 
         std::cout << "RenderTarget OK: " << sceneTarget->getWidth() << "x" << sceneTarget->getHeight() << "\n";
+        std::cout << "DepthTarget OK: " << depthTarget->getWidth() << "x" << depthTarget->getHeight() << "\n";
         std::cout << "Renderer OK, swapchain images: " << gpu.getSwapchainImages().size() << "\n";
 
         methods.push_back(std::make_unique<GradientMethod>(gpu));
@@ -55,6 +56,18 @@ namespace ue {
         VkExtent2D extent = gpu.getSwapchainExtent();
 
         sceneTarget.emplace(gpu, extent.width / 2, extent.height / 2, VK_FORMAT_R8G8B8A8_UNORM);
+
+        VkFormatProperties depthProperties{};
+
+        vkGetPhysicalDeviceFormatProperties(gpu.getPhysicalDevice(), VK_FORMAT_R32_SFLOAT, &depthProperties);
+
+        VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
+
+        if ((depthProperties.optimalTilingFeatures & needed) != needed) {
+            throw std::runtime_error("R32_SFLOAT does not support blit source and storage image");
+        }
+
+        depthTarget.emplace(gpu, extent.width / 2, extent.height / 2, VK_FORMAT_R32_SFLOAT);
     }
 
     bool Renderer::recreate() {
