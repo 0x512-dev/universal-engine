@@ -39,6 +39,7 @@ namespace ue {
 
             void notifyTargetChanged();
             void recordMethods(VkCommandBuffer cmd);
+            void recordDepthClear(VkCommandBuffer cmd);
             void recordBlit(VkCommandBuffer cmd, VkImage swapchainImage);
             void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout, VkAccessFlags srcAccess, VkAccessFlags dstAccess, VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage);
 
