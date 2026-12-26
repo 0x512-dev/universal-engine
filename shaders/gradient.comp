@@ -4,6 +4,8 @@ layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(rgba8, binding = 0) writeonly uniform image2D outImage;
 
+layout(r32f, binding = 1) writeonly uniform image2D outDepth;
+
 layout(push_constant) uniform Push {
     float time;
 } push;
@@ -32,5 +34,6 @@ void main() {
         blue = 0.0;
         green = 0.0;
     }
+    imageStore(outDepth, pixel, vec4(pos.x));
     imageStore(outImage, pixel, vec4(red, green, blue, 1.0));
 }
