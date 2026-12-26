@@ -15,24 +15,26 @@ namespace {
 
 namespace ue {
     GradientMethod::GradientMethod(const GpuContext& gpu) : device(gpu.getDevice()) {
-        VkDescriptorSetLayoutBinding binding{};
+        VkDescriptorSetLayoutBinding bindings[2]{};
 
-        binding.binding = 0;
-        binding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-        binding.descriptorCount = 1;
-        binding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        for (uint32_t i = 0; i < 2; i++) {
+            bindings[i].binding = i;
+            bindings[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+            bindings[i].descriptorCount = 1;
+            bindings[i].stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        }
 
         VkDescriptorSetLayoutCreateInfo layoutInfo{};
 
         layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        layoutInfo.bindingCount = 1;
-        layoutInfo.pBindings = &binding;
+        layoutInfo.bindingCount = 2;
+        layoutInfo.pBindings = bindings;
 
         if (vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &descriptorLayout) != VK_SUCCESS) {
             throw std::runtime_error("vkCreateDescriptorSetLayout failed");
         }
 
-        VkDescriptorPoolSize poolSize{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1};
+        VkDescriptorPoolSize poolSize{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 2};
 
         VkDescriptorPoolCreateInfo poolInfo{};
 
@@ -98,22 +100,26 @@ namespace ue {
         vkDestroyDescriptorSetLayout(device, descriptorLayout, nullptr);
     }
 
-    void GradientMethod::onTargetChanged(RenderTarget& color) {
-        VkDescriptorImageInfo imageInfo{};
+    void GradientMethod::onTargetChanged(RenderTarget& color, RenderTarget& depth) {
+        VkDescriptorImageInfo images[2]{};
 
-        imageInfo.imageView = color.getView();
-        imageInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+        images[0].imageView = color.getView();
+        images[0].imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+        images[1].imageView = depth.getView();
+        images[1].imageLayout = VK_IMAGE_LAYOUT_GENERAL;
 
-        VkWriteDescriptorSet write{};
+        VkWriteDescriptorSet writes[2]{};
 
-        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        write.dstSet = descriptorSet;
-        write.dstBinding = 0;
-        write.descriptorCount = 1;
-        write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-        write.pImageInfo = &imageInfo;
+        for (uint32_t i = 0; i < 2; i++) {
+            writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            writes[i].dstSet = descriptorSet;
+            writes[i].dstBinding = i;
+            writes[i].descriptorCount = 1;
+            writes[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+            writes[i].pImageInfo = &images[i];
+        }
 
-        vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+        vkUpdateDescriptorSets(device, 2, writes, 0, nullptr);
     }
 
     void GradientMethod::record(const FrameContext& frame) {

@@ -11,7 +11,7 @@ namespace ue {
             GradientMethod(const GradientMethod&) = delete;
             GradientMethod& operator=(const GradientMethod&) = delete;
 
-            void onTargetChanged(RenderTarget& color) override;
+            void onTargetChanged(RenderTarget& color, RenderTarget& depth) override;
             void record(const FrameContext& frame) override;
             const char* name() const override { return "gradient"; }
 
