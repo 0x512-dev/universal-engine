@@ -10,6 +10,10 @@ namespace {
 
     struct PushConstants {
         float time;
+        uint32_t offsetX;
+        uint32_t offsetY;
+        uint32_t width;
+        uint32_t height;
     };
 }
 
@@ -126,12 +130,12 @@ namespace ue {
         vkCmdBindPipeline(frame.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
         vkCmdBindDescriptorSets(frame.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
 
-        PushConstants push{frame.time};
+        PushConstants push{frame.time, frame.region.x, frame.region.y, frame.region.width, frame.region.height};
 
         vkCmdPushConstants(frame.cmd, pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
 
-        uint32_t groupsX = (frame.color.getWidth() + 7) / 8;
-        uint32_t groupsY = (frame.color.getHeight() + 7) / 8;
+        uint32_t groupsX = (frame.region.width + 7) / 8;
+        uint32_t groupsY = (frame.region.height + 7) / 8;
 
         vkCmdDispatch(frame.cmd, groupsX, groupsY, 1);
     }

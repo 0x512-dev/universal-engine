@@ -8,14 +8,18 @@ layout(r32f, binding = 1) writeonly uniform image2D outDepth;
 
 layout(push_constant) uniform Push {
     float time;
+    uint offsetX;
+    uint offsetY;
+    uint width;
+    uint height;
 } push;
 
 void main() {
-    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy) + ivec2(push.offsetX, push.offsetY);
 
-    if (pixel.x >= imageSize(outImage).x || pixel.y >= imageSize(outImage).y) {
+    if (gl_GlobalInvocationID.x >= push.width || gl_GlobalInvocationID.y >= push.height) {
         return;
-    }
+    }    
 
     vec2 pos = (vec2(pixel) + 0.5) / vec2(imageSize(outImage));
 
