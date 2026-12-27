@@ -190,7 +190,7 @@ namespace ue {
 
             VkResult queryResult = vkGetQueryPoolResults(device, queryPool, firstQuery, queriesPerFrame, sizeof(timestamps), timestamps, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT);
 
-            if (queryResult == VK_SUCCESS) {
+            if (queryResult == VK_SUCCESS && timestamps[1] >= timestamps[0] && timestamps[2] >= timestamps[1]) {
                 for (uint32_t i = 0; i < passCount; i++) {
                     gpuMsSum[i] += static_cast<double>(timestamps[i + 1] - timestamps[i]) * timestampPeriod / 1000000.0;
                 }
@@ -303,8 +303,8 @@ namespace ue {
         transitionImage(cmd, image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, 0, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
 
         transitionImage(cmd, depthTarget->getImage(), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, 0, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
-        
-        RenderRegion region{sceneTarget->getWidth() / 4, sceneTarget->getHeight() / 4, sceneTarget->getWidth() / 2, sceneTarget->getHeight() / 2};
+
+        RenderRegion region{0, 0, sceneTarget->getWidth(), sceneTarget->getHeight()};
 
         FrameContext frame{cmd, *sceneTarget, *depthTarget, frameTime.time, region};
 

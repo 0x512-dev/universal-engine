@@ -21,23 +21,19 @@ void main() {
         return;
     }    
 
-    vec2 pos = (vec2(pixel) + 0.5) / vec2(imageSize(outImage));
+    vec2 size = imageSize(outImage);
 
-    float red = 0.0;
+    vec2 pos = (vec2(pixel) + 0.5) / size;
+
+    float x = pos.x - 0.5;
+    float y = (0.5 - pos.y) * size.y / size.x;
+
+    vec3 dir = normalize(vec3(x, y, 1.0));
+    
+    float red = dir.x;
+    float green = dir.y;
     float blue = 0.0;
-    float green = 0.0;
-
-    float t = push.time;
-
-    if (pos.x > sin(t) * sin(t) && pos.y < sin(t) * sin(t)) {
-        red = 0.1;
-        blue = 0.5;
-        green = 1.0;
-    } else {
-        red = 0.0;
-        blue = 0.0;
-        green = 0.0;
-    }
+    
     imageStore(outDepth, pixel, vec4(pos.x));
     imageStore(outImage, pixel, vec4(red, green, blue, 1.0));
 }
