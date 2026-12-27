@@ -14,6 +14,7 @@ command -v glslc >/dev/null || { echo "glslc not found. Run: pkg install shaderc
 mkdir -p build/shaders
 
 echo "Compiling shaders..."
+
 for shader in shaders/*.comp; do
     glslc "$shader" -mfmt=num -o "build/shaders/$(basename "$shader").inc"
 done
@@ -22,11 +23,15 @@ mapfile -t SOURCES < <(find src -type f -name '*.cpp' -print | sort)
 SOURCES=(main.cpp "${SOURCES[@]}")
 
 echo "Compiling Universal Engine..."
-clang++ -std=c++17 -O2 -Wall -Wextra \
-    -Iinclude -Isrc -Ibuild/shaders \
-    "${SOURCES[@]}" \
-    -o build/universal_engine \
-    $(pkg-config --cflags --libs sdl2) \
-    -lvulkan
+mkdir -p build/obj
+OBJECTS=()
+
+for src in "${SOURCES[@]}"; do
+    obj="build/obj/$(basename "$src" .cpp).o"
+    ccache clang++ -std=c++17 -O2 -Wall -Wextra -Isrc -Ibuild/shaders \
+        $(pkg-config --cflags sdl2) -c "$src" -o "$obj"
+    OBJECTS+=("$obj")
+done
+clang++ "${OBJECTS[@]}" -o build/universal_engine $(pkg-config --libs sdl2) -lvulkan
 
 echo "Build successful: $PROJECT_DIR/build/universal_engine"
