@@ -23,7 +23,7 @@ namespace ue {
         public:
             virtual ~RenderMethod() = default;
 
-            virtual void onTargetChanged(RenderTarget&) {}
+            virtual void onTargetChanged(RenderTarget&, RenderTarget&) {}
             virtual void record(const FrameContext& frame) = 0;
         
             virtual const char* name() const = 0;
