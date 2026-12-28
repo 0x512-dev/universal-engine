@@ -3,17 +3,17 @@
 #include "methods/RenderMethod.h"
 
 namespace ue {
-    class GradientMethod : public RenderMethod {
+    class RaymarchMethod : public RenderMethod {
         public:
-            explicit GradientMethod(const GpuContext& gpu);
-            ~GradientMethod() override;
+            explicit RaymarchMethod(const GpuContext& gpu);
+            ~RaymarchMethod() override;
 
-            GradientMethod(const GradientMethod&) = delete;
-            GradientMethod& operator=(const GradientMethod&) = delete;
+            RaymarchMethod(const RaymarchMethod&) = delete;
+            RaymarchMethod& operator=(const RaymarchMethod&) = delete;
 
             void onTargetChanged(RenderTarget& color, RenderTarget& depth) override;
             void record(const FrameContext& frame) override;
-            const char* name() const override { return "gradient"; }
+            const char* name() const override { return "raymarch"; }
 
         private:
             VkDevice device = VK_NULL_HANDLE;

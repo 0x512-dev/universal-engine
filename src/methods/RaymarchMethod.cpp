@@ -1,11 +1,11 @@
-#include "methods/GradientMethod.h"
+#include "methods/RaymarchMethod.h"
 #include "gpu/ShaderModule.h"
 
 #include <stdexcept>
 
 namespace {
-    const uint32_t gradientSpv[] = {
-        #include "gradient.comp.inc"
+    const uint32_t raymarchSpv[] = {
+        #include "raymarch.comp.inc"
     };
 
     struct PushConstants {
@@ -18,7 +18,7 @@ namespace {
 }
 
 namespace ue {
-    GradientMethod::GradientMethod(const GpuContext& gpu) : device(gpu.getDevice()) {
+    RaymarchMethod::RaymarchMethod(const GpuContext& gpu) : device(gpu.getDevice()) {
         VkDescriptorSetLayoutBinding bindings[2]{};
 
         for (uint32_t i = 0; i < 2; i++) {
@@ -81,7 +81,7 @@ namespace ue {
             throw std::runtime_error("vkCreatePipelineLayout failed");
         }
 
-        ShaderModule shader(gpu, gradientSpv, sizeof(gradientSpv));
+        ShaderModule shader(gpu, raymarchSpv, sizeof(raymarchSpv));
 
         VkComputePipelineCreateInfo pipelineInfo{};
 
@@ -97,14 +97,14 @@ namespace ue {
         }
     }
 
-    GradientMethod::~GradientMethod() {
+    RaymarchMethod::~RaymarchMethod() {
         vkDestroyPipeline(device, pipeline, nullptr);
         vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
         vkDestroyDescriptorPool(device, descriptorPool, nullptr);
         vkDestroyDescriptorSetLayout(device, descriptorLayout, nullptr);
     }
 
-    void GradientMethod::onTargetChanged(RenderTarget& color, RenderTarget& depth) {
+    void RaymarchMethod::onTargetChanged(RenderTarget& color, RenderTarget& depth) {
         VkDescriptorImageInfo images[2]{};
 
         images[0].imageView = color.getView();
@@ -126,7 +126,7 @@ namespace ue {
         vkUpdateDescriptorSets(device, 2, writes, 0, nullptr);
     }
 
-    void GradientMethod::record(const FrameContext& frame) {
+    void RaymarchMethod::record(const FrameContext& frame) {
         vkCmdBindPipeline(frame.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
         vkCmdBindDescriptorSets(frame.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
 

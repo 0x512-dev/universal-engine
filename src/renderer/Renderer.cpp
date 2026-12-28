@@ -1,5 +1,5 @@
 #include "renderer/Renderer.h"
-#include "methods/GradientMethod.h"
+#include "methods/RaymarchMethod.h"
 
 #include <stdexcept>
 #include <iostream>
@@ -20,7 +20,7 @@ namespace ue {
         std::cout << "DepthTarget OK: " << depthTarget->getWidth() << "x" << depthTarget->getHeight() << "\n";
         std::cout << "Renderer OK, swapchain images: " << gpu.getSwapchainImages().size() << "\n";
 
-        methods.push_back(std::make_unique<GradientMethod>(gpu));
+        methods.push_back(std::make_unique<RaymarchMethod>(gpu));
         notifyTargetChanged();
     }
 
@@ -55,7 +55,7 @@ namespace ue {
 
         VkExtent2D extent = gpu.getSwapchainExtent();
 
-        sceneTarget.emplace(gpu, extent.width / 2, extent.height / 2, VK_FORMAT_R8G8B8A8_UNORM);
+        sceneTarget.emplace(gpu, extent.width / 1, extent.height / 1, VK_FORMAT_R8G8B8A8_UNORM);
 
         VkFormatProperties depthProperties{};
 
@@ -67,7 +67,7 @@ namespace ue {
             throw std::runtime_error("R32_SFLOAT does not support blit source and storage image");
         }
 
-        depthTarget.emplace(gpu, extent.width / 2, extent.height / 2, VK_FORMAT_R32_SFLOAT);
+        depthTarget.emplace(gpu, extent.width / 1, extent.height / 1, VK_FORMAT_R32_SFLOAT);
     }
 
     bool Renderer::recreate() {
