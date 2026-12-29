@@ -264,9 +264,9 @@ namespace ue {
 
         VkResult presentResult = vkQueuePresentKHR(gpu.getPresentQueue(), &present);
 
-        if (presentResult == VK_ERROR_OUT_OF_DATE_KHR || presentResult == VK_SUBOPTIMAL_KHR || presentResult == VK_ERROR_SURFACE_LOST_KHR) {
+        if (presentResult == VK_ERROR_OUT_OF_DATE_KHR || (presentResult == VK_SUBOPTIMAL_KHR && !gpu.isCompositorRotating()) || presentResult == VK_ERROR_SURFACE_LOST_KHR) {
             needsRecreate = true;
-        } else if (presentResult != VK_SUCCESS) {
+        } else if (presentResult != VK_SUCCESS && presentResult != VK_SUBOPTIMAL_KHR) {
             throw std::runtime_error("vkQueuePresentKHR failed, code: " + std::to_string(static_cast<int>(presentResult)));
         }
 

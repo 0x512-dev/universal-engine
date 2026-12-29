@@ -9,6 +9,8 @@ namespace ue {
             throw std::runtime_error(std::string("SDL_Init: ") + SDL_GetError());
         }
         
+        SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+
         window = SDL_CreateWindow(
             title.c_str(),
             SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,

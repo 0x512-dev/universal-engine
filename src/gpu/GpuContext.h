@@ -25,6 +25,7 @@ namespace ue {
             VkQueue getGraphicsQueue() const { return graphicsQueue; }
             VkQueue getPresentQueue() const { return presentQueue; }
 
+            bool isCompositorRotating() const { return compositorRotates; }
             VkSwapchainKHR getSwapchain() const { return swapchain; }
             VkFormat getSwapchainFormat() const { return swapchainFormat; }
             VkExtent2D getSwapchainExtent() const { return swapchainExtent; }
@@ -68,6 +69,7 @@ namespace ue {
             VkSwapchainKHR swapchain = VK_NULL_HANDLE;
             VkFormat swapchainFormat = VK_FORMAT_UNDEFINED;
             VkExtent2D swapchainExtent{};
+            bool compositorRotates = false;
             std::vector<VkImage> swapchainImages;
     };
 }
