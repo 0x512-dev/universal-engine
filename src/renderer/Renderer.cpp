@@ -306,7 +306,7 @@ namespace ue {
 
         RenderRegion region{0, 0, sceneTarget->getWidth(), sceneTarget->getHeight()};
 
-        FrameContext frame{cmd, *sceneTarget, *depthTarget, frameTime.time, region};
+        FrameContext frame{cmd, *sceneTarget, *depthTarget, frameTime.time, region, camera};
 
         for (auto& method : methods) {
             method->record(frame);

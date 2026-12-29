@@ -14,6 +14,11 @@ namespace {
         uint32_t offsetY;
         uint32_t width;
         uint32_t height;
+        float camX;
+        float camY;
+        float camZ;
+        float yaw;
+        float pitch;
     };
 }
 
@@ -130,7 +135,8 @@ namespace ue {
         vkCmdBindPipeline(frame.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
         vkCmdBindDescriptorSets(frame.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
 
-        PushConstants push{frame.time, frame.region.x, frame.region.y, frame.region.width, frame.region.height};
+        PushConstants push{frame.time, frame.region.x, frame.region.y, frame.region.width, frame.region.height,
+            frame.camera.x, frame.camera.y, frame.camera.z, frame.camera.yaw, frame.camera.pitch};
 
         vkCmdPushConstants(frame.cmd, pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
 

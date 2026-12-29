@@ -2,11 +2,13 @@
 #include "src/platform/Window.h"
 #include "src/gpu/GpuContext.h"
 
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 
 int main(int, char*[]) {
     try {
-        ue::Window window(720, 1650, "test");
+        ue::Window window(1650, 720, "test");
         ue::GpuContext gpu(window.handle());
         ue::Renderer renderer(gpu);
         
@@ -18,6 +20,20 @@ int main(int, char*[]) {
             running = window.pollEvents();
             
             if (window.isActive()) {
+                const ue::Input& input = window.input();
+                ue::Camera& camera = renderer.camera;
+
+                const float moveSpeed = 3.0f;   // meters per second
+                const float lookSpeed = 3.0f;   // radians per screen width
+
+                camera.yaw += input.lookX * lookSpeed;
+                camera.pitch = std::clamp(camera.pitch - input.lookY * lookSpeed, -1.4f, 1.4f);
+
+                float step = moveSpeed * renderer.delta();
+
+                camera.x += (std::sin(camera.yaw) * input.moveY + std::cos(camera.yaw) * input.moveX) * step;
+                camera.z += (std::cos(camera.yaw) * input.moveY - std::sin(camera.yaw) * input.moveX) * step;
+
                 renderer.DrawFrame();
             } else {
                 renderer.requestRecreate();

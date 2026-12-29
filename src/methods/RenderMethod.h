@@ -11,12 +11,21 @@ namespace ue {
         uint32_t height;
     };
     
+    struct Camera {
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        float yaw = 0.0f;
+        float pitch = 0.0f;
+    };
+
     struct FrameContext {
         VkCommandBuffer cmd;
         RenderTarget& color;
         RenderTarget& depth;
         float time;
         RenderRegion region;
+        Camera camera;
     };
 
     class RenderMethod {

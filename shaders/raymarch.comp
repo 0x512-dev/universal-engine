@@ -11,6 +11,11 @@ layout(push_constant) uniform Push {
     uint offsetY;
     uint width;
     uint height;
+    float camX;
+    float camY;
+    float camZ;
+    float yaw;
+    float pitch;
 } push;
 
 float smin(float a, float b, float k) {
@@ -32,10 +37,19 @@ void main() {
 
     vec2 pos = (vec2(pixel) + 0.5) / size;
 
-    float x = pos.x - 0.5;
-    float y = (0.5 - pos.y) * size.y / size.x;
+    float x = (pos.x - 0.5) * size.x / size.y;
+    float y = 0.5 - pos.y;
 
     vec3 dir = normalize(vec3(x, y, 1.0));
+
+    // turn the ray: first up/down, then left/right
+    dir.yz = vec2(dir.y * cos(push.pitch) + dir.z * sin(push.pitch),
+                  dir.z * cos(push.pitch) - dir.y * sin(push.pitch));
+
+    dir.xz = vec2(dir.x * cos(push.yaw) + dir.z * sin(push.yaw),
+                  dir.z * cos(push.yaw) - dir.x * sin(push.yaw));
+
+    vec3 origin = vec3(push.camX, push.camY, push.camZ);
 
     vec3 sphere1 = vec3(0.0, 1.9 + sin(push.time * 1.5) * 0.9, 3.0);
     //vec3 sphere2 = vec3(0.0, -1.9 - sin(push.time * 1.5) * 0.9, 3.0);
@@ -47,8 +61,8 @@ void main() {
 
     float t = 0.0;
     
-    for (int i = 0; i < 32; i++) {
-        vec3 p = dir * t;
+    for (int i = 0; i < 128; i++) {
+        vec3 p = origin + dir * t;
         float dFloor = p.y - (-2.0);
         
         float d1 = length(p - sphere1) - radius;
@@ -57,7 +71,7 @@ void main() {
         float d = min(d1, dFloor);
 
         if (d < 0.008) {
-            color = vec3((4.0 - t) / 2.0);
+            color = vec3(1.0 - t / 24.0);
             depth = t;
             break;
         }

@@ -28,6 +28,10 @@ namespace ue {
 
             void DrawFrame();
 
+            float delta() const { return frameTime.delta; }
+
+            Camera camera;
+
         private:
             void createCommandPool();
             void createCommandBuffers();
