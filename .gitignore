@@ -6,3 +6,5 @@ android/app/build/
 android/app/.cxx/
 android/app/src/main/java/org/
 android/local.properties
+
+app-debug.apk

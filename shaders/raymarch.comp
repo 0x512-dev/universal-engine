@@ -23,6 +23,75 @@ float smin(float a, float b, float k) {
     return mix(b, a, h) - k * h * (1.0 - h);
 }
 
+// Единая функция сцены (SDF) для луча, нормалей, теней и AO
+float map(vec3 p, out int matId) {
+    vec3 sphere1 = vec3(0.0, 0.5 + sin(push.time * 1.75) * 2.0, 3.0);
+    float radius = 1.0;
+
+    float dFloor = p.y - (-2.0);
+    float d1 = length(p - sphere1) - radius;
+
+    if (d1 < dFloor) {
+        matId = 1; // сфера
+        return d1;
+    } else {
+        matId = 2; // пол
+        return dFloor;
+    }
+}
+
+float mapDist(vec3 p) {
+    int ignored;
+    return map(p, ignored);
+}
+
+// Центральные разности (надежнее при скользящих углах и полу)
+vec3 calcNormal(vec3 p) {
+    const float e = 0.0015;
+    vec2 k = vec2(1.0, -1.0);
+    return normalize(
+        k.xyy * mapDist(p + k.xyy * e) +
+        k.yyx * mapDist(p + k.yyx * e) +
+        k.yxy * mapDist(p + k.yxy * e) +
+        k.xxx * mapDist(p + k.xxx * e)
+    );
+}
+
+// Мягкие тени по SDF
+float calcSoftShadow(vec3 ro, vec3 rd, float mint, float maxt, float k) {
+    float res = 1.0;
+    float t = mint;
+    for (int i = 0; i < 24; i++) {
+        float h = mapDist(ro + rd * t);
+        res = min(res, k * h / max(t, 0.001));
+        if (res < 0.001) break;
+        t += clamp(h, 0.02, 0.5);
+        if (t > maxt) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// Ambient Occlusion в складках и контакте сферы с полом
+float calcAO(vec3 pos, vec3 nor) {
+    float occ = 0.0;
+    float sca = 1.0;
+    for (int i = 0; i < 5; i++) {
+        float h = 0.01 + 0.12 * float(i) / 4.0;
+        float d = mapDist(pos + h * nor);
+        occ += (h - d) * sca;
+        sca *= 0.95;
+        if (occ > 0.35) break;
+    }
+    return clamp(1.0 - 3.0 * occ, 0.0, 1.0);
+}
+
+vec3 getSky(vec3 dir) {
+    float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 horizon = vec3(0.65, 0.75, 0.88);
+    vec3 zenith  = vec3(0.12, 0.24, 0.48);
+    return mix(horizon, zenith, pow(h, 1.4));
+}
+
 void main() {
     if (gl_GlobalInvocationID.x >= push.width || gl_GlobalInvocationID.y >= push.height) {
         return;
@@ -51,37 +120,78 @@ void main() {
 
     vec3 origin = vec3(push.camX, push.camY, push.camZ);
 
-    vec3 sphere1 = vec3(0.0, 1.9 + sin(push.time * 1.5) * 0.9, 3.0);
-    //vec3 sphere2 = vec3(0.0, -1.9 - sin(push.time * 1.5) * 0.9, 3.0);
-    
-    float radius = 1.0;
-
-    vec3 color = vec3(0.0);
     float depth = 1e9;
-
     float t = 0.0;
-    
-    for (int i = 0; i < 128; i++) {
+    int hitMat = 0;
+    bool hit = false;
+
+    for (int i = 0; i < 72; i++) {
         vec3 p = origin + dir * t;
-        float dFloor = p.y - (-2.0);
-        
-        float d1 = length(p - sphere1) - radius;
-       // float d2 = length(p - sphere2) - radius;
+        int matId;
+        float d = map(p, matId);
 
-        float d = min(d1, dFloor);
-
-        if (d < 0.008) {
-            color = vec3(1.0 - t / 24.0);
+        if (d < 0.008 * max(1.0, t * 0.25)) {
             depth = t;
+            hitMat = matId;
+            hit = true;
             break;
         }
-        
-        t += d;
 
+        t += d;
         if (t > 24.0) {
             break;
         }
     }
+
+    vec3 color = getSky(dir);
+
+    if (hit) {
+        vec3 p = origin + dir * depth;
+        vec3 n = calcNormal(p);
+        vec3 v = -dir;
+
+        // Направленный свет (солнце)
+        vec3 lightDir = normalize(vec3(0.6, 0.8, -0.4));
+        vec3 lightColor = vec3(1.0, 0.95, 0.85) * 1.8;
+
+        float ndotl = max(dot(n, lightDir), 0.0);
+        float shadow = calcSoftShadow(p + n * 0.01, lightDir, 0.02, 16.0, 12.0);
+        float ao = calcAO(p, n);
+
+        // Базовый цвет материала (+ простая клетка на полу для читаемости)
+        vec3 albedo = vec3(0.8);
+        float roughness = 0.35;
+        if (hitMat == 1) {
+            albedo = vec3(0.85, 0.25, 0.2);
+            roughness = 0.2;
+        } else if (hitMat == 2) {
+            float checker = mod(floor(p.x * 0.7) + floor(p.z * 0.7), 2.0);
+            albedo = mix(vec3(0.22, 0.24, 0.28), vec3(0.68, 0.70, 0.74), checker);
+            roughness = 0.65;
+        }
+
+        // Blinn-Phong блик
+        vec3 h = normalize(lightDir + v);
+        float shininess = mix(128.0, 12.0, roughness);
+        float spec = pow(max(dot(n, h), 0.0), shininess) * ndotl;
+
+        // Непрямой свет (sky bounce + rim/fill)
+        float skyBounce = clamp(0.5 + 0.5 * n.y, 0.0, 1.0);
+        vec3 ambient = getSky(n) * 0.35 * skyBounce * ao;
+
+        vec3 direct = albedo * lightColor * ndotl * shadow;
+        vec3 specular = lightColor * spec * shadow * mix(0.6, 0.15, roughness);
+
+        color = direct + specular + ambient;
+
+        // Лёгкий туман к цвету неба
+        float fog = 1.0 - exp(-pow(depth * 0.045, 2.0));
+        color = mix(color, getSky(dir), clamp(fog, 0.0, 1.0));
+    }
+
+    // Простой ACES-подобный тонмаппинг + гамма для rgba8
+    color = color / (1.0 + color);
+    color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
 
     imageStore(outDepth, pixel, vec4(depth, 0.0, 0.0, 1.0));
     imageStore(outImage, pixel, vec4(color, 1.0));

@@ -1,0 +1,39 @@
+#version 450
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, rgba8) uniform image2D colorImage;
+
+// all values are fractions of the screen height
+layout(push_constant) uniform Push {
+    vec2 center;
+    vec2 knob;
+    float radius;
+    float knobRadius;
+    float thickness;
+} push;
+
+void main() {
+    ivec2 size = imageSize(colorImage);
+
+    // run only over the square around the joystick
+    float reach = push.radius + push.knobRadius;
+    ivec2 origin = ivec2((push.center - reach) * size.y);
+    ivec2 pos = origin + ivec2(gl_GlobalInvocationID.xy);
+
+    if (any(lessThan(pos, ivec2(0))) || any(greaterThanEqual(pos, size))) {
+        return;
+    }
+
+    vec2 p = (vec2(pos) + 0.5) / size.y;
+
+    // distance in pixels to the ring and to the knob, negative is inside
+    float ring = (abs(length(p - push.center) - push.radius) - push.thickness * 0.5) * size.y;
+    float knob = (length(p - push.knob) - push.knobRadius) * size.y;
+    float coverage = clamp(0.5 - min(ring, knob), 0.0, 1.0);
+
+    if (coverage > 0.0) {
+        vec4 color = imageLoad(colorImage, pos);
+        imageStore(colorImage, pos, vec4(mix(color.rgb, 1.0 - color.rgb, coverage), color.a));
+    }
+}

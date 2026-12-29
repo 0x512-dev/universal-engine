@@ -19,6 +19,17 @@ namespace ue {
         float pitch = 0.0f;
     };
 
+    // joystick picture, in fractions of the screen height
+    struct OverlayState {
+        float centerX = 0.0f;
+        float centerY = 0.0f;
+        float knobX = 0.0f;
+        float knobY = 0.0f;
+        float radius = 0.0f;
+        float knobRadius = 0.0f;
+        float thickness = 0.0f;
+    };
+
     struct FrameContext {
         VkCommandBuffer cmd;
         RenderTarget& color;
@@ -26,6 +37,7 @@ namespace ue {
         float time;
         RenderRegion region;
         Camera camera;
+        OverlayState overlay;
     };
 
     class RenderMethod {

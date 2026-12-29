@@ -1,5 +1,6 @@
 #include "renderer/Renderer.h"
 #include "methods/RaymarchMethod.h"
+#include "methods/OverlayMethod.h"
 
 #include <stdexcept>
 #include <iostream>
@@ -21,6 +22,7 @@ namespace ue {
         std::cout << "Renderer OK, swapchain images: " << gpu.getSwapchainImages().size() << "\n";
 
         methods.push_back(std::make_unique<RaymarchMethod>(gpu));
+        methods.push_back(std::make_unique<OverlayMethod>(gpu));   // UI goes last
         notifyTargetChanged();
     }
 
@@ -306,10 +308,18 @@ namespace ue {
 
         RenderRegion region{0, 0, sceneTarget->getWidth(), sceneTarget->getHeight()};
 
-        FrameContext frame{cmd, *sceneTarget, *depthTarget, frameTime.time, region, camera};
+        FrameContext frame{cmd, *sceneTarget, *depthTarget, frameTime.time, region, camera, overlay};
+
+        // the next method must see what the previous one has written
+        VkMemoryBarrier between{};
+
+        between.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        between.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+        between.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
 
         for (auto& method : methods) {
             method->record(frame);
+            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &between, 0, nullptr, 0, nullptr);
         }
 
         transitionImage(cmd, image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);

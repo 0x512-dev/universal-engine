@@ -31,6 +31,7 @@ namespace ue {
             float delta() const { return frameTime.delta; }
 
             Camera camera;
+            OverlayState overlay;
 
         private:
             void createCommandPool();
